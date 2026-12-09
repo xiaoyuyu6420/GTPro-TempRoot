@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "build-tools;34.0.0" "platforms;android-35" "ndk;27.0.12077973" >/dev/null
+
+      - name: Build exploit + APK + adb bundle
+        # No keystore is provided on CI, so build.sh generates an ephemeral
+        # one.  CI artifacts are for testing only; releases are signed from
+        # a tag build with the repository secret keystore.
+        run: ./build.sh
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTPro-TempRoot-${{ github.sha }}
+          path: |
+            dist/GTPro-TempRoot-v*.apk
+            dist/GTPro-TempRoot-cli-v*.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
