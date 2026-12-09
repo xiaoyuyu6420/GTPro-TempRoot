@@ -41,6 +41,13 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > signing/release.jks
 
       - name: Build and sign
+        # The byte-for-byte reproducible exploit build (8f01e58f...) is only
+        # known to reproduce with the NDK r27 clang on Windows hosts.  On the
+        # Linux runner the exploit compiles slightly differently, so build.sh
+        # refuses it unless GTP_ALLOW_UNVERIFIED_BUILD=1.  If that happens
+        # this workflow stops before publishing: the release must then be
+        # published from a verified Windows build instead (the "Verify the
+        # pinned exploit binary" step documents what failed).
         env:
           GTP_KEYSTORE: ${{ github.workspace }}/signing/release.jks
           GTP_STORE_PASS: ${{ secrets.RELEASE_STORE_PASS }}
@@ -50,16 +57,15 @@ jobs:
 
       - name: Verify the pinned exploit binary
         # The release must contain exactly the byte-for-byte build that was
-        # verified on the device.  The byte-identical build is currently only
-        # known to reproduce with the NDK r27 clang on Windows hosts; if the
-        # Linux runner ever stops reproducing it, this fails and nothing is
-        # published.
+        # verified on the device.  If the Linux runner ever stops reproducing
+        # it (or never starts), this fails and nothing is published.
         run: |
           got="$(sha256sum build/assets/cve99491 | cut -d' ' -f1)"
           want="8f01e58ff9f78fd348fd34ebae7ab0afd568bf64b376d21b219cd2cfc65d814b"
           echo "exploit sha256: $got"
           if [ "$got" != "$want" ]; then
-            echo "::error::exploit binary is not the verified build (want $want)"
+            echo "::error::Linux build does not reproduce the verified exploit binary (want $want)"
+            echo "::error::Publish the release from a verified Windows build instead; do not bypass this check."
             exit 1
           fi
 
