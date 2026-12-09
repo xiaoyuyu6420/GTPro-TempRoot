@@ -33,3 +33,4 @@ Thumbs.db
 .vscode/
 local.properties
 __pycache__/
+drafts-announcement.md  # internal working notes, not published
