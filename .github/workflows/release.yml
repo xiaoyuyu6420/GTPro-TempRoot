@@ -48,6 +48,21 @@ jobs:
           GTP_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: ./build.sh
 
+      - name: Verify the pinned exploit binary
+        # The release must contain exactly the byte-for-byte build that was
+        # verified on the device.  The byte-identical build is currently only
+        # known to reproduce with the NDK r27 clang on Windows hosts; if the
+        # Linux runner ever stops reproducing it, this fails and nothing is
+        # published.
+        run: |
+          got="$(sha256sum build/assets/cve99491 | cut -d' ' -f1)"
+          want="8f01e58ff9f78fd348fd34ebae7ab0afd568bf64b376d21b219cd2cfc65d814b"
+          echo "exploit sha256: $got"
+          if [ "$got" != "$want" ]; then
+            echo "::error::exploit binary is not the verified build (want $want)"
+            exit 1
+          fi
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
