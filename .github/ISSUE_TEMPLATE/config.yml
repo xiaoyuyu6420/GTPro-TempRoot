@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全问题
+    url: https://github.com/xiaoyuyu6420/GTPro-TempRoot/security/advisories/new
+    about: 门禁失效、SELinux 未恢复、非预期重启等问题请走私有安全通告，不要开公开 issue。
