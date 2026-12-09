@@ -1,0 +1,35 @@
+# build outputs
+build/
+dist/
+exploit/out/
+deps/
+
+# third-party binaries are fetched and hash-verified at build time
+*.apk
+*.aab
+*.ko
+*.dex
+*.class
+*.jar
+*.aar
+
+# signing material must never be committed
+signing/*
+!signing/.gitkeep
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# logs and captures may contain device identifiers
+*.log
+*.dmp
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+local.properties
+__pycache__/
