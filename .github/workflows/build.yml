@@ -28,6 +28,15 @@ jobs:
         # No keystore is provided on CI, so build.sh generates an ephemeral
         # one.  CI artifacts are for testing only; releases are signed from
         # a tag build with the repository secret keystore.
+        #
+        # The byte-for-byte reproducible build (8f01e58f...) is only known to
+        # reproduce with the NDK r27 clang on Windows hosts.  The Linux runner
+        # yields a slightly different binary (different size), so CI builds
+        # are explicitly allowed to be unverified; exploit/build.sh prints the
+        # hash either way.  Release builds must NOT set this flag and must
+        # verify the pinned hash before publishing.
+        env:
+          GTP_ALLOW_UNVERIFIED_BUILD: '1'
         run: ./build.sh
 
       - name: Upload artifacts
