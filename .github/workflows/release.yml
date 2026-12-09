@@ -1,0 +1,62 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release (e.g. v2.3)'
+        required: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "build-tools;34.0.0" "platforms;android-35" "ndk;27.0.12077973" >/dev/null
+
+      - name: Decode release keystore
+        id: ks
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::secret RELEASE_KEYSTORE_B64 is not set"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > signing/release.jks
+
+      - name: Build and sign
+        env:
+          GTP_KEYSTORE: ${{ github.workspace }}/signing/release.jks
+          GTP_STORE_PASS: ${{ secrets.RELEASE_STORE_PASS }}
+          GTP_KEY_PASS: ${{ secrets.RELEASE_KEY_PASS }}
+          GTP_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: ./build.sh
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            dist/GTPro-TempRoot-v*.apk \
+            dist/GTPro-TempRoot-cli-v*.zip \
+            dist/SHA256SUMS \
+            --title "GTPro-TempRoot $TAG" \
+            --notes "See the README for supported devices and usage. Verify the SHA256SUMS before installing." \
+            --verify-tag
